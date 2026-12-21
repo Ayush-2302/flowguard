@@ -1,0 +1,23 @@
+﻿# FlowGuard roadmap to January 10, 2027
+
+The internal submission target is January 10, 2027. The January 13 date remains unverified competition information from the project brief. No work should be backdated to fit the plan; dates below describe intended sequencing only.
+
+## Current implementation snapshot
+- **Understand:** initial product and competitor research documented; validate target users and confirm official event requirements/lifecycle names.
+- **Plan:** draft scope, risks and evidence instructions exist; implementation architecture is being made concrete.
+- **Design:** initial direction is modular monolith, signed ingestion, durable event records, idempotency and approved replay. Detailed schema/API/security decisions remain.
+- **Build:** a React dashboard prototype and a SQLite-backed FastAPI demo API exist. This is not complete authentication, a production queue, or PostgreSQL persistence.
+- **Test/Review/Deploy/Automate:** not yet complete. Do not mark these stages done until artifacts and actual results are recorded.
+
+## Remaining sequence
+1. Confirm official deadline/submission format and workshop lifecycle; establish repository author and remote facts.
+2. Replace shared demo token with secure workspace-scoped auth; add tenant isolation and secret handling.
+3. Complete event state machine and retry scheduling; implement deterministic transient/permanent failure cases and audit-safe replay.
+4. Decide PostgreSQL migration and worker scheduling. Keep SQLite only for local demo unless persistence/deployment needs are explicitly accepted.
+5. Add deterministic unit, API, concurrency, isolation and browser coverage; capture actual results and benchmark environment.
+6. Review security, accessibility and complete diff; fix findings.
+7. Deploy a reproducible demo only after release gates; prepare demo script and sanitized evidence pack.
+8. Reserve Jan 9 for final review and submit Jan 10 if the required checks pass.
+
+## Go/no-go criteria
+The demo must prove signed ingestion, duplicate suppression, retry/dead-letter behavior, workspace isolation, authorized audited replay, and execution history end to end. Any unimplemented criterion must be clearly disclosed in the submission; do not claim production readiness from the local demo.

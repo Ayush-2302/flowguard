@@ -1,23 +1,30 @@
-﻿# Development plan
+﻿# FlowGuard development plan
 
-Lifecycle labels are provisional until the competition workshop's official lifecycle is supplied: Understand, Plan, Design, Build, Test, Review, Deploy, Automate.
+**Internal target submission date: 2027-01-10.** The January 13 deadline in the planning brief is unverified. Confirm actual competition requirements and official lifecycle labels. Do not backdate work to fit the schedule.
 
-## Phase 1 — Understand (completed as read-only discovery)
-- Finding: existing repository presents as Docubase; FlowGuard provenance is unresolved.
-- Competitors include durable-execution platforms and webhook delivery/monitoring services.
-- No implementation or market claims beyond verified product documentation.
-- Evidence limitations: local Codex index and databases exist, but detailed schemas/coverage were not yet established.
+## Stage map and current evidence
 
-## Proposed 30-day sequence
-1. Days 1–3: resolve repository identity, Git provenance, target user, workshop lifecycle, stack decision; validate user problem.
-2. Days 4–6: architecture, threat model, state machine, data model, measurable test plan.
-3. Days 7–14: ingestion, validation, idempotency, simulator, worker, attempts and retry behavior.
-4. Days 15–20: dead-letter queue, approved replay, audit, workspace isolation and concurrency validation.
-5. Days 21–25: execution dashboard/timeline, accessible responsive UX, end-to-end demo.
-6. Days 26–30: security review, deterministic benchmarks, documentation, CI and demo rehearsal.
+| Stage | Objective and gate | Status |
+|---|---|---|
+| Understand | Confirm user problem, alternatives, submission rules, repo provenance | Initial research documented; user validation and official rules pending |
+| Plan | Bound MVP, risks, criteria, dates | Draft completed; target date Jan 10 |
+| Design | State machine, schema, APIs, auth/threat model, deployment | Initial API/schema code exists; formal decisions incomplete |
+| Build | Ingestion, idempotency, attempts, retry, DLQ, replay, UI | Local SQLite demo API and React prototype in progress |
+| Test | Deterministic unit/API/concurrency/security/browser validation | Not complete; no automated FlowGuard tests yet |
+| Review | Independent code/security review and finding resolution | Not started |
+| Deploy | Reproducible environment and safe demo | Not started |
+| Automate | CI, validation/evidence collection | Not started |
 
-## Proposed phase gates
-Each phase needs an explicit user-approved scope, measurable acceptance criteria, validation report, reviewed diff, evidence index entry, limitations, and next-task proposal. No phase should be silently started as part of another.
+## Remaining schedule to Jan 10
+1. Confirm official submission rules, workshop lifecycle, and user feedback.
+2. Implement secure workspace authentication and isolation; remove public shared-token assumptions.
+3. Finish retry scheduling, worker lifecycle, replay semantics, and deterministic scenarios.
+4. Decide PostgreSQL migration and durable worker strategy; document any SQLite-only demo limitation.
+5. Connect all UI data to API and remove invented/mock metric claims.
+6. Add API, concurrency, tenant isolation, signature, replay, and browser validation.
+7. Review security, accessibility, and all diffs; fix issues.
+8. Deploy a reproducible demo only when release gates pass.
+9. Jan 9 final review; submit Jan 10 if acceptance criteria pass.
 
-## Stack decision pending
-The proposed React/Vite/TypeScript + Express + PostgreSQL/Prisma stack is coherent, but replacing the existing Python backend has a migration cost. Decide after repository provenance inspection. Start with a modular monolith. Defer Redis/BullMQ and Socket.IO until requirements and measurements justify them. Select OpenAI diagnosis only after the deterministic core is stable and costs/privacy controls are scoped.
+## Phase gate
+Record scope, actual commands/results, files, decisions, limitations, approvals, and evidence links. No commits or pushes without explicit user approval. The user currently instructed not to commit anything.
