@@ -1,4 +1,4 @@
-﻿# FlowGuard goals
+# FlowGuard goals
 
 ## Problem and target user
 Teams using webhook-driven automation need to understand failed executions and recover them without repeating side effects. Initial target-user hypothesis: developers and small integration teams. Validate through interviews or observable user feedback before claiming demand.
@@ -15,7 +15,7 @@ A developer-focused failure investigation and controlled recovery console. Diffe
 - Dashboard for executions, timelines, workflows, and reliability measures.
 
 ## Current prototype limits
-The isolated API currently uses SQLite, a shared demo bearer token, and a manually invoked worker. Demo routes create synthetic events; they do not call third-party services. Workspace identity exists on workflow/event records but authenticated access is not yet scoped per workspace. Do not expose this configuration as production security.
+The isolated API currently uses SQLite, a shared demo bearer token, and a manually invoked worker. Demo routes create synthetic events; they do not call third-party services. The shared operator is restricted to the demo workspace. Separate authenticated tenant identities remain future work. Do not expose this configuration as production security.
 
 ## Proposed acceptance criteria
 - 100 accepted simulator events produce durable execution records.

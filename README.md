@@ -1,30 +1,65 @@
-﻿# FlowGuard
+# FlowGuard
 
-FlowGuard helps teams investigate webhook workflow failures and recover them deliberately. The repository now contains a React dashboard prototype and an isolated FastAPI demo API. The API uses local SQLite for durable demo event, attempt and audit records, signed webhook ingestion, idempotency, a deterministic simulator, and approval-gated replay.
+FlowGuard is a workflow reliability console for developers who need to investigate webhook failures and rehearse recovery safely. It includes a React dashboard, a FastAPI API, and a durable local SQLite event store.
 
-## Current status
+## Try the demo
 
-This is a local demo foundation, not a production service. The dashboard uses a demo bearer token and single demo workspace. The API runs on SQLite; workspace authentication/authorization, PostgreSQL migrations, background scheduling, rate limiting, secret rotation, deployment hardening, and automated test coverage remain before production use. Legacy Docubase code is retained under `backend/app` but is not part of the FlowGuard API.
+Prerequisites: Python 3.14 (tested), Node.js 24 (tested), and npm. From the repository root, in separate terminals:
 
-## Run locally
+**API**
 
-1. Start the API from `backend/` using the existing environment: `venv/Scripts/activate` on Windows, then `uvicorn flowguard.api:app --reload --port 8000`.
-2. Start the dashboard from `ui/`: `npm run dev`.
-3. Open the Vite URL. The dashboard connects to `http://localhost:8000`; override with `VITE_API_URL` if needed.
+```powershell
+cd backend
+python -m venv venv
+.\venv\Scripts\python.exe -m pip install -r flowguard/requirements.txt
+.\venv\Scripts\python.exe -m uvicorn flowguard.api:app --host 127.0.0.1 --port 8000
+```
 
-The local demo token is `local-demo-token-change-me`. This token is public demo configuration and must not be used for a shared or production deployment. The API stores its SQLite database in `backend/flowguard/flowguard.sqlite3` by default. Override with `FLOWGUARD_DB`.
+**Dashboard**
 
-## Demo API
+```powershell
+cd ui
+npm ci
+npm run dev
+```
+
+Open http://localhost:5173. The API starts with an empty database and the dashboard registers three demo workflows automatically.
+
+1. Select **Server error (503)** and run a simulation. Inspect the event to see a failed attempt followed by a successful retry.
+2. Select **Permanent failure (400)** and run a simulation. The event moves to dead letter after four attempts.
+3. Inspect the execution, approve one replay and verify the recorded fifth attempt. Replay approval is persisted in the audit log and cannot be repeated for that execution.
+4. Register a workflow to obtain a webhook endpoint and signing secret. Signed deliveries can be processed with **Process next**.
+
+See [demo API and review evidence](evidence/INDEX.md).
+
+## API
+
+Open http://127.0.0.1:8000/docs for interactive API documentation. Protected routes require the local demo bearer token (`local-demo-token-change-me`). The demo token and identity apply only to the demo workspace. Override the token through `FLOWGUARD_ADMIN_TOKEN` and `VITE_FLOWGUARD_TOKEN` together for a local run. Override the SQLite path with `FLOWGUARD_DB`.
 
 - `GET /health`
-- `POST /api/demo/bootstrap` (Bearer token): create demo workflows if absent
-- `POST /api/demo/simulate?scenario=server_error` (Bearer token): create a deterministic event
-- `POST /api/worker/run` (Bearer token): process the next queued execution
-- `GET /api/executions` and `GET /api/executions/{id}` (Bearer token)
-- `POST /api/executions/{id}/replay` (Bearer token, body `{"approve":true}`)
-- `GET /api/audit` (Bearer token)
-- `POST /api/workflows` (Bearer token), `POST /api/webhooks/{workflow_id}/events` (HMAC SHA-256 signature and `Idempotency-Key` required)
+- `POST /api/demo/bootstrap`
+- `POST /api/demo/simulate?scenario=server_error`
+- `POST /api/worker/run` with `{}` or `{"event_id":"..."}`
+- `GET /api/executions` and `GET /api/executions/{id}`
+- `POST /api/executions/{id}/replay` with `{"approve":true}`
+- `GET /api/audit`
+- `GET /api/workflows` and `POST /api/workflows`
+- `POST /api/webhooks/{workflow_id}/events` with JSON, `Idempotency-Key`, and `X-FlowGuard-Signature`
 
-Webhook signature format: `X-FlowGuard-Signature: sha256=<hex HMAC-SHA256 of the exact request body>`. No arbitrary network destination is called by the simulator.
+Send a JSON body with `source`, an object-valued `payload`, and an optional `simulate` scenario. Compute the signature as `sha256=<hex HMAC-SHA256 of the exact request bytes>` using the generated workflow secret. The simulator stores only the scenario from the webhook body. Use synthetic source names and idempotency keys.
 
-See `GOALS.md`, `PLANS.md`, `SECURITY.md`, and `docs/decisions/0001-foundation-direction.md` for scope, risks, and next steps. No claims of production readiness or measured reliability are made.
+## Validation
+
+```powershell
+cd backend
+.\venv\Scripts\python.exe -m unittest flowguard.test_api -v
+cd ../ui
+npm run lint
+npm run build
+```
+
+## Scope and limitations
+
+This is a local competition demo. All deliveries are simulated. The API has a single shared operator identity and a manually triggered worker; retries occur on worker invocations and have no scheduled backoff. SQLite is local persistence. The dashboard reports the latest 500 execution records, and failure analysis uses deterministic response evidence. Production authentication, multi-tenant identity management, scheduling, real integrations, secret management, deployment hardening and browser automation remain future work.
+
+See [goals](GOALS.md), [security](SECURITY.md), and [architecture decisions](docs/decisions/0002-demo-api-boundary.md). The legacy Docubase files in the original development workspace are outside the published FlowGuard application.

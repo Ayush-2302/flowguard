@@ -1,6 +1,6 @@
-﻿# FlowGuard development plan
+# FlowGuard development plan
 
-**Internal target submission date: 2027-01-10.** The January 13 deadline in the planning brief is unverified. Confirm actual competition requirements and official lifecycle labels. Do not backdate work to fit the schedule.
+**Original internal target submission date: 2027-01-10.** Submission preparation moved to 2026-12-23 at the user's request. The January 13 deadline in the planning brief is unverified. Confirm actual competition requirements and official lifecycle labels. Do not backdate work to fit the schedule.
 
 ## Stage map and current evidence
 
@@ -9,9 +9,9 @@
 | Understand | Confirm user problem, alternatives, submission rules, repo provenance | Initial research documented; user validation and official rules pending |
 | Plan | Bound MVP, risks, criteria, dates | Draft completed; target date Jan 10 |
 | Design | State machine, schema, APIs, auth/threat model, deployment | Initial API/schema code exists; formal decisions incomplete |
-| Build | Ingestion, idempotency, attempts, retry, DLQ, replay, UI | Local SQLite demo API and React prototype in progress |
-| Test | Deterministic unit/API/concurrency/security/browser validation | Not complete; no automated FlowGuard tests yet |
-| Review | Independent code/security review and finding resolution | Not started |
+| Build | Ingestion, idempotency, attempts, retry, DLQ, replay, UI | Local SQLite demo API and connected React dashboard delivered |
+| Test | Deterministic unit/API/concurrency/security/browser validation | Six API regression tests passed; browser validation pending |
+| Review | Independent code/security review and finding resolution | Submission code review completed; independent review pending |
 | Deploy | Reproducible environment and safe demo | Not started |
 | Automate | CI, validation/evidence collection | Not started |
 
@@ -27,4 +27,4 @@
 9. Jan 9 final review; submit Jan 10 if acceptance criteria pass.
 
 ## Phase gate
-Record scope, actual commands/results, files, decisions, limitations, approvals, and evidence links. No commits or pushes without explicit user approval. The user currently instructed not to commit anything.
+Record scope, actual commands/results, files, decisions, limitations, approvals, and evidence links. No commits or pushes without explicit user approval. The final competition submission push was explicitly authorized on 2026-12-23.

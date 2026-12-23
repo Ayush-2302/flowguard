@@ -1,13 +1,14 @@
-﻿from __future__ import annotations
+from __future__ import annotations
 import hashlib, hmac, json, os, sqlite3, time, uuid
 from pathlib import Path
 from contextlib import contextmanager
 from typing import Any
 from fastapi import FastAPI, Header, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StrictBool
 
 DB_PATH=Path(os.getenv('FLOWGUARD_DB',str(Path(__file__).resolve().parent/'flowguard.sqlite3')))
+WORKSPACE='demo'
 TOKEN=os.getenv('FLOWGUARD_ADMIN_TOKEN','local-demo-token-change-me')
 MAX_ATTEMPTS=4
 app=FastAPI(title='FlowGuard API',version='0.1.0')
@@ -27,53 +28,65 @@ def init():
 @app.on_event('startup')
 def startup(): init()
 def auth(value):
- if value!=f'Bearer {TOKEN}': raise HTTPException(401,'Valid FlowGuard bearer token required')
+ if not value or not hmac.compare_digest(value.encode(), f'Bearer {TOKEN}'.encode()): raise HTTPException(401,'Valid FlowGuard bearer token required')
 def clean(row):
  d=dict(row)
- if 'payload' in d:
-  try: d['payload']=json.loads(d['payload'])
-  except Exception: pass
+ # Raw webhook bodies and idempotency keys are private.
+ d.pop('payload', None)
+ d.pop('idem_key', None)
  return d
 class WorkflowIn(BaseModel):
  name:str=Field(min_length=2,max_length=100); trigger:str=Field(min_length=2,max_length=120); workspace:str=Field(default='demo',min_length=1,max_length=64)
 class EventIn(BaseModel):
  source:str=Field(min_length=1,max_length=120); payload:dict[str,Any]; simulate:str|None=Field(default=None,pattern='^(success|rate_limit|timeout|server_error|permanent_error)$')
-class ReplayIn(BaseModel): approve:bool
+class ReplayIn(BaseModel): approve:StrictBool
 class WorkerIn(BaseModel): event_id:str|None=None
 @app.get('/health')
 def health(): return {'ok':True,'service':'flowguard-api','storage':'sqlite'}
 @app.get('/api/workflows')
 def list_workflows(authorization:str|None=Header(default=None)):
  auth(authorization)
- with conn() as c: return [dict(r) for r in c.execute('SELECT id,workspace,name,trigger_name,created_at FROM workflows ORDER BY created_at')]
+ with conn() as c: return [dict(r) for r in c.execute('SELECT id,workspace,name,trigger_name,created_at FROM workflows WHERE workspace=? ORDER BY created_at',(WORKSPACE,))]
 @app.post('/api/workflows',status_code=201)
 def create_workflow(body:WorkflowIn,authorization:str|None=Header(default=None)):
- auth(authorization); wid='wf_'+uuid.uuid4().hex[:10]; secret=uuid.uuid4().hex+uuid.uuid4().hex; now=time.time()
+ auth(authorization)
+ if body.workspace != WORKSPACE: raise HTTPException(403,'Workspace access denied')
+ wid='wf_'+uuid.uuid4().hex[:10]; secret=uuid.uuid4().hex+uuid.uuid4().hex; now=time.time()
  with conn() as c: c.execute('INSERT INTO workflows VALUES(?,?,?,?,?,?)',(wid,body.workspace,body.name,body.trigger,secret,now))
  return {'id':wid,'workspace':body.workspace,'name':body.name,'trigger_name':body.trigger,'signing_secret':secret,'created_at':now}
 @app.post('/api/webhooks/{workflow_id}/events',status_code=202)
 async def ingest(workflow_id:str,request:Request,idempotency_key:str|None=Header(default=None,alias='Idempotency-Key'),signature:str|None=Header(default=None,alias='X-FlowGuard-Signature')):
- raw=await request.body()
- if len(raw)>256000: raise HTTPException(413,'Payload exceeds 256 KB')
+ if request.headers.get('content-type','').split(';')[0].strip().lower() != 'application/json':
+  raise HTTPException(415,'JSON content type required')
+ raw=bytearray()
+ async for chunk in request.stream():
+  raw.extend(chunk)
+  if len(raw)>256000: raise HTTPException(413,'Payload exceeds 256 KB')
  try: event=EventIn.model_validate_json(raw)
- except Exception as e: raise HTTPException(422,'Invalid payload') from e
- if not idempotency_key or len(idempotency_key)>200: raise HTTPException(400,'Idempotency-Key required')
+ except ValueError as e: raise HTTPException(422,'Invalid payload') from e
+ if not idempotency_key or not idempotency_key.strip() or len(idempotency_key)>200: raise HTTPException(400,'Idempotency-Key required')
  with conn() as c:
-  wf=c.execute('SELECT * FROM workflows WHERE id=?',(workflow_id,)).fetchone()
+  c.execute('BEGIN IMMEDIATE')
+  wf=c.execute('SELECT * FROM workflows WHERE id=? AND workspace=?',(workflow_id,WORKSPACE)).fetchone()
   if not wf: raise HTTPException(404,'Workflow not found')
   expected=hmac.new(wf['secret'].encode(),raw,hashlib.sha256).hexdigest()
-  if not signature or not hmac.compare_digest(signature.removeprefix('sha256='),expected): raise HTTPException(401,'Invalid signature')
-  old=c.execute('SELECT id,status FROM events WHERE workspace=? AND idem_key=?',(wf['workspace'],idempotency_key)).fetchone()
-  if old: return {'id':old['id'],'status':old['status'],'duplicate':True}
+  if not signature or not hmac.compare_digest(signature.encode(),f'sha256={expected}'.encode()): raise HTTPException(401,'Invalid signature')
+  old=c.execute('SELECT id,status,workflow_id FROM events WHERE workspace=? AND idem_key=?',(wf['workspace'],idempotency_key)).fetchone()
+  if old:
+   if old['workflow_id'] != workflow_id: raise HTTPException(409,'Idempotency key already used for another workflow')
+   return {'id':old['id'],'status':old['status'],'duplicate':True}
   eid='evt_'+uuid.uuid4().hex[:12]; now=time.time()
-  c.execute("INSERT INTO events(id,workspace,workflow_id,idem_key,source,payload,status,attempts,created_at,updated_at) VALUES(?,?,?,?,?,?,'queued',0,?,?)",(eid,wf['workspace'],workflow_id,idempotency_key,event.source,json.dumps(event.model_dump()),now,now))
+  c.execute("INSERT INTO events(id,workspace,workflow_id,idem_key,source,payload,status,attempts,created_at,updated_at) VALUES(?,?,?,?,?,?,'queued',0,?,?)",(eid,wf['workspace'],workflow_id,idempotency_key,event.source,json.dumps({'simulate': event.simulate}),now,now))
+  c.execute('COMMIT')
   return {'id':eid,'status':'queued','duplicate':False}
 @app.post('/api/demo/bootstrap')
 def bootstrap(authorization:str|None=Header(default=None)):
  auth(authorization); defaults=[('Stripe payment handler','stripe.invoice.paid'),('CRM contact sync','contact.updated'),('Slack alert delivery','monitor.alert')]
  with conn() as c:
+  c.execute('BEGIN IMMEDIATE')
   for name,trigger in defaults:
    if not c.execute("SELECT 1 FROM workflows WHERE workspace='demo' AND name=?",(name,)).fetchone(): c.execute('INSERT INTO workflows VALUES(?,?,?,?,?,?)',('wf_'+uuid.uuid4().hex[:10],'demo',name,trigger,uuid.uuid4().hex+uuid.uuid4().hex,time.time()))
+  c.execute('COMMIT')
   return [dict(r) for r in c.execute("SELECT id,workspace,name,trigger_name,created_at FROM workflows WHERE workspace='demo'")]
 @app.post('/api/demo/simulate')
 def simulate(scenario:str='permanent_error',authorization:str|None=Header(default=None)):
@@ -89,23 +102,24 @@ def simulate(scenario:str='permanent_error',authorization:str|None=Header(defaul
 def worker(body:WorkerIn,authorization:str|None=Header(default=None)):
  auth(authorization)
  with conn() as c:
-  c.execute('BEGIN IMMEDIATE'); row=c.execute("SELECT * FROM events WHERE status IN ('queued','retrying') AND (? IS NULL OR id=?) ORDER BY created_at LIMIT 1",(body.event_id,body.event_id)).fetchone()
+  c.execute('BEGIN IMMEDIATE'); row=c.execute("SELECT * FROM events WHERE workspace=? AND status IN ('queued','retrying') AND (? IS NULL OR id=?) ORDER BY created_at LIMIT 1",(WORKSPACE,body.event_id,body.event_id)).fetchone()
   if not row: c.execute('COMMIT'); return {'processed':False}
   now=time.time(); attempt=row['attempts']+1; data=json.loads(row['payload']); scenario=data.get('simulate'); failed=scenario=='permanent_error' or (scenario in {'rate_limit','timeout','server_error'} and attempt<2)
   detail={'rate_limit':'HTTP 429 · simulated rate limit','timeout':'Simulated connection timeout','server_error':'HTTP 503 · simulated outage','permanent_error':'HTTP 400 · simulated permanent failure'}.get(scenario,'HTTP 200 · simulated delivery')
-  status='dead_lettered' if failed and attempt>=MAX_ATTEMPTS else ('retrying' if failed else 'succeeded')
-  c.execute("UPDATE events SET status=?,attempts=?,updated_at=?,error=? WHERE id=?",(status,attempt,time.time(),detail if failed else None,row['id']))
+  if not failed: detail='HTTP 200 - simulated delivery'
+  status='dead_lettered' if failed and (attempt>=MAX_ATTEMPTS or row['replay_approved_by']) else ('retrying' if failed else 'succeeded')
+  c.execute("UPDATE events SET status=?,attempts=?,updated_at=?,error=? WHERE id=? AND workspace=?",(status,attempt,time.time(),detail if failed else None,row['id'],WORKSPACE))
   c.execute('INSERT INTO attempts(event_id,attempt_no,started_at,finished_at,outcome,detail) VALUES(?,?,?,?,?,?)',(row['id'],attempt,now,time.time(),status,detail)); c.execute('COMMIT')
   return {'processed':True,'id':row['id'],'status':status,'attempt':attempt,'detail':detail}
 @app.get('/api/executions')
 def executions(authorization:str|None=Header(default=None)):
  auth(authorization)
- with conn() as c: return [clean(r) for r in c.execute('SELECT e.*,w.name AS workflow FROM events e JOIN workflows w ON w.id=e.workflow_id ORDER BY e.created_at DESC LIMIT 500')]
+ with conn() as c: return [clean(r) for r in c.execute('SELECT e.*,w.name AS workflow FROM events e JOIN workflows w ON w.id=e.workflow_id AND w.workspace=e.workspace WHERE e.workspace=? ORDER BY e.created_at DESC LIMIT 500',(WORKSPACE,))]
 @app.get('/api/executions/{event_id}')
 def execution(event_id:str,authorization:str|None=Header(default=None)):
  auth(authorization)
  with conn() as c:
-  event=c.execute('SELECT e.*,w.name AS workflow FROM events e JOIN workflows w ON w.id=e.workflow_id WHERE e.id=?',(event_id,)).fetchone()
+  event=c.execute('SELECT e.*,w.name AS workflow FROM events e JOIN workflows w ON w.id=e.workflow_id AND w.workspace=e.workspace WHERE e.id=? AND e.workspace=?',(event_id,WORKSPACE)).fetchone()
   if not event: raise HTTPException(404,'Execution not found')
   return {'event':clean(event),'attempts':[dict(r) for r in c.execute('SELECT attempt_no,started_at,finished_at,outcome,detail FROM attempts WHERE event_id=? ORDER BY attempt_no',(event_id,))]}
 @app.post('/api/executions/{event_id}/replay')
@@ -113,12 +127,13 @@ def replay(event_id:str,body:ReplayIn,authorization:str|None=Header(default=None
  auth(authorization)
  if body.approve is not True: raise HTTPException(400,'Explicit approval required')
  with conn() as c:
-  c.execute('BEGIN IMMEDIATE'); e=c.execute('SELECT * FROM events WHERE id=?',(event_id,)).fetchone()
+  c.execute('BEGIN IMMEDIATE'); e=c.execute('SELECT * FROM events WHERE id=? AND workspace=?',(event_id,WORKSPACE)).fetchone()
   if not e: c.execute('ROLLBACK'); raise HTTPException(404,'Execution not found')
   if e['status'] not in ('dead_lettered','failed'): c.execute('ROLLBACK'); raise HTTPException(409,'Execution is not failed')
-  now=time.time(); c.execute("UPDATE events SET status='queued',updated_at=?,error=NULL,replay_approved_by='demo-operator' WHERE id=?",(now,event_id)); c.execute('INSERT INTO audit(workspace,event_id,actor,action,created_at) VALUES(?,?,?,?,?)',(e['workspace'],event_id,'demo-operator','replay_approved',now)); c.execute('COMMIT')
+  if e['replay_approved_by']: raise HTTPException(409,'Replay already approved for this execution')
+  now=time.time(); c.execute("UPDATE events SET status='queued',updated_at=?,error=NULL,replay_approved_by='demo-operator' WHERE id=? AND workspace=?",(now,event_id,WORKSPACE)); c.execute('INSERT INTO audit(workspace,event_id,actor,action,created_at) VALUES(?,?,?,?,?)',(e['workspace'],event_id,'demo-operator','replay_approved',now)); c.execute('COMMIT')
   return {'id':event_id,'status':'queued','audit_recorded':True}
 @app.get('/api/audit')
 def audit(authorization:str|None=Header(default=None)):
  auth(authorization)
- with conn() as c: return [dict(r) for r in c.execute('SELECT * FROM audit ORDER BY created_at DESC LIMIT 500')]
+ with conn() as c: return [dict(r) for r in c.execute('SELECT * FROM audit WHERE workspace=? ORDER BY created_at DESC LIMIT 500',(WORKSPACE,))]

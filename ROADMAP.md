@@ -1,13 +1,13 @@
-﻿# FlowGuard roadmap to January 10, 2027
+# FlowGuard roadmap to January 10, 2027
 
-The internal submission target is January 10, 2027. The January 13 date remains unverified competition information from the project brief. No work should be backdated to fit the plan; dates below describe intended sequencing only.
+The original internal submission target was January 10, 2027. On December 23, 2026, the user moved submission preparation to that day. The January 13 date remains unverified competition information from the project brief. No work should be backdated to fit the plan; dates below describe intended sequencing only.
 
 ## Current implementation snapshot
 - **Understand:** initial product and competitor research documented; validate target users and confirm official event requirements/lifecycle names.
 - **Plan:** draft scope, risks and evidence instructions exist; implementation architecture is being made concrete.
 - **Design:** initial direction is modular monolith, signed ingestion, durable event records, idempotency and approved replay. Detailed schema/API/security decisions remain.
 - **Build:** a React dashboard prototype and a SQLite-backed FastAPI demo API exist. This is not complete authentication, a production queue, or PostgreSQL persistence.
-- **Test/Review/Deploy/Automate:** not yet complete. Do not mark these stages done until artifacts and actual results are recorded.
+- **Test/Review:** six automated API tests, frontend lint, and build passed on 2026-12-23. See the evidence index. Browser validation, deployment and CI remain pending.
 
 ## Remaining sequence
 1. Confirm official deadline/submission format and workshop lifecycle; establish repository author and remote facts.
