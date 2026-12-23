@@ -1,69 +1,62 @@
-# FlowGuard — Codex evidence pack
+# FlowGuard - Codex Evidence Pack
 
-Prepared on 2026-12-23 for the Build with Codex challenge. This pack attributes only observable work and links reviewers to the source, decisions, validation and limitations.
+**Project:** FlowGuard Knowledge Reliability Platform
+**Challenge:** Build with Codex
+**Evidence date:** 2026-12-23
+**Workshop date:** 2026-12-13 (prefilled in the official form)
+**Deadline:** one month from workshop attendance (2027-01-13 if the displayed attendance date is correct).
 
-## Submission
+## Project and provenance
 
-- Public [GitHub repository](https://github.com/Ayush-2302/flowguard) with [AGENTS.md](../AGENTS.md) and [commit history](https://github.com/Ayush-2302/flowguard/commits/master). Repository visibility was verified as public through GitHub repository metadata.
-- [Challenge requirements](https://www.geeksforgeeks.org/build-with-codex-access-code#challenge), checked on 2026-12-23. The submission deadline depends on the workshop date, which is unavailable in the current record.
-- [Runnable release v0.1.0-demo](https://github.com/Ayush-2302/flowguard/releases/tag/v0.1.0-demo), [ZIP download](https://github.com/Ayush-2302/flowguard/releases/download/v0.1.0-demo/flowguard-demo.zip), [release instructions](../docs/runnable-release.md), and [successful validation workflow run](https://github.com/Ayush-2302/flowguard/actions/runs/51277763014).
+FlowGuard is a white-labelled version of the owner's existing multi-database Docubase RAG application from `try_rag`, including the source repository's commit `7ac545d` and existing local authentication/UI changes. On 2026-12-23 the user clarified that the competition product should be that application. The earlier webhook failure simulator was preserved in the repository and [v0.1.0-demo](https://github.com/Ayush-2302/flowguard/releases/tag/v0.1.0-demo), but is not the main submission product.
 
-## Problem and outcome
+The original application provides registration/login, administrative role management, document ingestion, MongoDB and PostgreSQL/pgvector retrieval, BGE embeddings and configurable Gemini/Ollama generation. The Codex white-label work restores those source entry points, changes the branding, adds a credential-free SQLite local mode with extractive retrieval, and improves the authenticated document and account boundaries. The original try_rag directory was read only.
 
-Failures in webhook-driven automation can be difficult to reproduce and investigate safely. FlowGuard is a local reliability console that records event attempts, demonstrates retry and dead-letter behavior, and requires explicit human approval for one replay. The current environment simulates external services and preserves a durable local history. The operator can inspect the recorded evidence without invoking real third-party destinations.
+- [Public GitHub repository](https://github.com/Ayush-2302/flowguard)
+- [AGENTS.md](../AGENTS.md) and [commit history](https://github.com/Ayush-2302/flowguard/commits/master)
+- [Official challenge requirements](https://www.geeksforgeeks.org/build-with-codex-access-code#challenge)
+- [Runnable release downloads](https://github.com/Ayush-2302/flowguard/releases)
+- [Submission guide](../docs/submission.md)
 
 ## Eight lifecycle stages
 
-| Stage | Work and result | Evidence |
+| Stage | Observable work | Evidence |
 |---|---|---|
-| Understand | Documented the target developer problem, trade-offs and competitor research. User demand remains a hypothesis. | [Goals](../GOALS.md), [foundation decision](../docs/decisions/0001-foundation-direction.md), commit `bf4120e` |
-| Plan | Scoped a modular demo and set acceptance targets for signed ingestion, duplicates, retries and controlled replay. | [Plan](../PLANS.md), [roadmap](../ROADMAP.md), commit `622b680` |
-| Design | Separated the demo API from legacy RAG code; chose SQLite local persistence, signed events, attempt history and audit records. | [Architecture](../docs/decisions/0002-demo-api-boundary.md), [security](../SECURITY.md) |
-| Build | Implemented signed ingestion and the dashboard, deterministic scenarios, real execution metrics, workflow registration and approved replay. | [API](../backend/flowguard/api.py), [dashboard](../ui/src/FlowGuard.jsx), commits `3c39273` and `86f0849` |
-| Test | Seven automated API tests passed, including 100 persisted executions, ten duplicate requests, ten competing workers and concurrent replay approval and a successful approved recovery. Frontend lint and build passed. | [API regression tests](../backend/flowguard/test_api.py), [submission review](submission-review.md) |
-| Review | Reviewed application entry points and changed files, removed invented metrics, fixed scoping and replay limits, and verified GitHub publication. | [Findings and corrections](submission-review.md), commit `86f0849` |
-| Deploy | Prepared a portable local release. The extracted archive passed an HTTP smoke test and interactive browser checks for recovery and signed duplicate suppression. A public service has not been deployed. | [Release instructions](../docs/runnable-release.md), [packager](../scripts/package_release.py), [release smoke test](../scripts/verify_release.py) |
-| Automate | Added repeatable packaging, verification, API tests and a GitHub Actions workflow. All constituent commands passed locally and in hosted CI. The tag workflow published the validated archive. | [Workflow](../.github/workflows/validate.yml), [packager](../scripts/package_release.py), [smoke test](../scripts/verify_release.py) |
+| Understand | Reviewed the user's RAG product, source repository, authentication and retrieval routes; corrected project scope per user direction. | [Goals](../GOALS.md), [direction decision](../docs/decisions/0003-rag-product-direction.md) |
+| Plan | Preserve original source, white-label product, offer local reproducible release without credentials, keep historical prototype. | [Plan](../PLANS.md), [roadmap](../ROADMAP.md) |
+| Design | Separate a local SQLite-backed evaluation mode from existing live MongoDB, PostgreSQL and LLM integrations; authenticate every document operation. | [Direction decision](../docs/decisions/0003-rag-product-direction.md), [security](../SECURITY.md) |
+| Build | Restored the owner's application frontend and backend, rebranded UI and API, added local user store and document retrieval, retained original integrations. | [UI](../ui/src/App.jsx), [local storage](../backend/app/database/local_store.py), [local routes](../backend/app/api/local_routes.py), [integration routes](../backend/app/api/routes.py) |
+| Test | Eleven automated tests passed locally (four primary RAG regression tests and seven preserved webhook tests), lint and build passed, extracted release smoke test passed. | [RAG tests](../backend/app/test_local.py), [release verification](../scripts/verify_release.py) |
+| Review | Reviewed 105 original application source files, excluding credentials and private data; resolved styling omission, unsafe anonymous reset, username regex, file-path and ownership issues. Chrome verified branded dashboard and first-account registration/admin navigation. | [Security notes](../SECURITY.md), [auth service](../backend/app/services/auth.py), [local routes](../backend/app/api/local_routes.py) |
+| Deploy | Built a runnable ZIP with the complete app source, prebuilt dashboard, sample data and lightweight dependencies. The local release smoke test passed. No public service deployed. | [Run guide](../docs/runnable-release.md), [packager](../scripts/package_release.py) |
+| Automate | Preserved and updated GitHub Actions to execute both API suites, lint, build, smoke test and publish tagged releases. Local constituent checks passed; corrected hosted release status pending verification. | [Workflow](../.github/workflows/validate.yml) |
 
-## Observable Codex capability use and fit
+## Capability fit
 
-- **Repository context and persistent instructions.** Used repository documentation and AGENTS.md to constrain the local demo, scope data access and keep evidence factual.
-- **Planning and code editing.** Inspected the existing API and frontend paths, then implemented corrections in their normal entry points. Preserved legacy work in the local workspace.
-- **Command execution and verification.** Ran API regression tests, frontend lint and production build, release packaging and extracted release verification. Reviewed changed files with Git.
-- **External source verification.** Checked the official challenge requirements and GitHub repository visibility. Verified the published commit through Git remote inspection.
+- Repository inspection and persistent instructions: inspected existing source, Git state, app entry points and source provenance while keeping the original project intact.
+- Code editing and implementation: restored the full RAG application and adapted its normal authentication and document APIs. Added local evaluation mode, scoped retrieval, and safe file handling.
+- Deterministic command execution: ran tests, lint, packaged builds and extracted archive checks.
+- Browser validation: observed a styling omission caused by earlier local exclusions, fixed CSS source scanning, inspected the styled RAG dashboard, registered a synthetic test account and confirmed administrator navigation.
+- Publication and evidence: verified public repository visibility, prepared release automation, wrote documentation and retained the prior prototype's evidence.
 
-## Models and reasoning-effort discipline
+## Model and reasoning effort
 
-The available session records do not identify the selected Codex model, reasoning-effort setting, tokens, or session IDs for the historical stages. These fields are unavailable. Model and effort choices cannot be reconstructed from code, timestamps or test results. Add user-provided, observable model-setting records if available, with private information removed.
+Selected model, reasoning effort, per-turn token usage, session IDs, raw conversation history and active development time are unavailable in the observable records. These fields have not been inferred. Historical work from the owner's source is identified as pre-existing; the correction and validation are dated 2026-12-23. Sanitized summaries are used instead of private conversations or hidden reasoning.
 
-| Stage | Model | Reasoning effort | Session ID / token usage |
-|---|---|---|---|
-| Understand, Plan, Design | Unavailable | Unavailable | Unavailable |
-| Build, Test, Review | Unavailable | Unavailable | Unavailable |
-| Deploy, Automate | Unavailable | Unavailable | Unavailable |
+## Validation results (Windows)
 
-## Release validation — 2026-12-23
+Python 3.14.7, Node.js 24.18.0, npm 12.0.0. Local results:
 
-Tested on Windows, Python 3.14.7, Node.js 24.18.0, npm 12.0.0. These are the observed local results.
-
-| Command | Result |
+| Check | Result |
 |---|---|
-| `venv/Scripts/python.exe -m unittest flowguard.test_api -v` (from `backend`) | 7 tests passed in 4.081 seconds |
-| `npm run lint` (from `ui`) | Passed |
-| `backend/venv/Scripts/python.exe scripts/package_release.py` | Passed; Vite built 44 modules and generated a ZIP |
-| `backend/venv/Scripts/python.exe scripts/verify_release.py` | Passed; extracted HTML, two compiled assets, favicon, health, bootstrap, transient retry, dead letter, approved recovery and audit verified |
+| `python -m unittest app.test_local flowguard.test_api -v` | 11 passed in 8.910 seconds; 4 primary RAG and 7 historical prototype tests |
+| `npm run lint` | 0 errors, 3 Fast Refresh warnings in existing component exports |
+| `scripts/package_release.py` | Passed, 97 Vite modules; chunk-size advisory for bundled icons |
+| `scripts/verify_release.py` | Passed; loaded HTML, three assets, app routes, registration, both document workspaces, source-grounded search, user isolation |
+| Browser | Chrome displayed corrected styles, new brand and local-mode notice; synthetic first registration succeeded and admin navigation appeared |
 
-The local ZIP contains nine files, including the dashboard build, API, test code, dependency list and launch instructions. No private workspace database or environment file is included. The release smoke test uses an isolated temporary database.
+The primary tests cover login and case-insensitive identity, rejected regex login, unauthorized password reset, authenticated password change, role-scoped administration, deactivated-account denial, document isolation, upload validation and grounded matching in both logical workspaces.
 
-## Limits and gaps
+## Limits
 
-- Shared local demo identity, simulated outcomes, manual retry processing, local SQLite persistence and deterministic failure analysis. Separate production tenants, real integrations, scheduled backoff, PostgreSQL, production secret management and deployment require additional work.
-- The extracted web dashboard was also exercised in Chrome at a loopback address using a fresh temporary database. A permanent failure produced four attempts, an explicitly approved simulated restoration produced a fifth successful attempt and one audit entry, and registering a test workflow followed by sending a signed duplicate produced one successful execution. The CI runner installed all dependencies successfully. Automated browser regression coverage remains pending.
-- User feedback, independent security review and formal performance measurements are pending.
-- Historical model and reasoning-effort metadata remain unavailable. No claim is made about model choices or scores that cannot be verified.
-
-## Hosted release evidence
-
-- Source release commit `65c3e64abcd9b54911bf481496d75a4c48c71fff`; tag `v0.1.0-demo`.
-- [GitHub Actions run 51277763014](https://github.com/Ayush-2302/flowguard/actions/runs/51277763014) completed successfully on 2026-12-23. The validation job passed setup, clean dependency installation, API tests, frontend lint, production build, extracted-release smoke test and artifact upload.
-- The publish job completed successfully, and GitHub release metadata confirmed a public, uploaded ZIP asset of 91,185 bytes. [Download the validated release](https://github.com/Ayush-2302/flowguard/releases/download/v0.1.0-demo/flowguard-demo.zip).
+Local mode uses actual persisted accounts/documents in SQLite and deterministic extractive retrieval, not a cloud LLM. The full integration code remains supplied, but live MongoDB/PostgreSQL/LLM services were not connected or tested during the corrected submission work. Production deployment, verified email recovery, rate limiting, real-user feedback, independent security assessment and systematic retrieval quality benchmarks are pending.

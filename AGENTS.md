@@ -1,50 +1,20 @@
-﻿# FlowGuard repository instructions
+# FlowGuard repository instructions
 
 ## Objective
-Build FlowGuard as a useful workflow reliability platform for developers who need to inspect failures and safely recover webhook-driven work. Keep evidence factual and the MVP small.
+White-label the owner's existing RAG platform as FlowGuard, maintaining a working document ingestion, private search and account-management product. The prior webhook reliability prototype remains preserved as a separate historical module.
 
-## Current repository state
-The local Git repository contains an initial FlowGuard documentation/UI commit and a configured `origin`. Legacy Docubase RAG code remains in `backend/app` and is not FlowGuard functionality. The FlowGuard API is isolated in `backend/flowguard`; the React UI is under `ui/`. The API/dashboard are local demo prototypes. Keep subsequent changes uncommitted until the user explicitly approves a commit.
+## Scope and boundaries
+- Main React UI is in ui; main RAG API is backend/app. The runnable local mode uses SQLite and deterministic extractive retrieval. Integration mode retains MongoDB, PostgreSQL/pgvector, BGE embeddings and configured Gemini/Ollama.
+- Keep original source and private local files intact. Never publish credentials, raw uploaded documents, database files or private conversation data.
+- Enforce authenticated user ownership for document operations. Keep administrative actions role-scoped, validate requests, and treat document text and model output as untrusted.
+- The prior backend/flowguard prototype is isolated; existing bounded-replay and audit requirements continue to apply there.
+- Local release must be reproducible; only connect to real external destinations or deploy with explicit user approval.
 
-## Architecture boundaries
-- Prefer a modular monolith; document boundaries before adding services.
-- PostgreSQL is the proposed production source of truth. SQLite is currently for local demo only.
-- Simulated external services are the initial execution environment.
-- AI diagnosis is advisory, evidence-grounded, and cannot perform or authorize side effects.
-
-## Coding conventions
-- Use explicit request and payload validation.
-- Keep modules cohesive and state transitions deterministic.
-- Favor readable, small changes over speculative abstractions.
-- Never store secrets in source, logs, fixtures, or public evidence.
-
-## Security requirements
-- Enforce workspace scope on every data access and action.
-- Verify webhook signatures and use idempotency for event processing.
-- Bound retries and prevent repeated side effects.
-- Human approval is required for replay; record actor and action in an audit trail.
-- Treat payloads, logs, and AI output as untrusted. Redact sensitive values.
-- Any real outbound destination requires allowlisting and SSRF-safe network controls; do not expose arbitrary URL fetching in the simulator.
-
-## Testing standards
-- Prefer deterministic checks for validation, duplicates, retries, concurrency, tenant isolation, dead-letter transitions, and replay safety.
-- Report commands, environment, sample sizes, and actual results. Do not claim production readiness from unit tests alone.
-
-## Git workflow
-- No commits or pushes without user approval. The user explicitly authorized commits and GitHub pushes for the current evidence/build work only; that does not authorize future pushes.
-- Use meaningful commits for completed work and review diffs first. Never fabricate or backdate history.
-
-## Evidence collection
-- Maintain `evidence/INDEX.md` with factual stage status and links.
-- Capture only observable session and tool data. Mark unavailable fields unavailable; never infer model, reasoning, tokens, approvals, or elapsed time.
-- Keep raw conversations, command output, secrets, and sensitive telemetry outside the public repository. Publish only sanitized summaries.
-- Avoid cumulative-token double counting and distinguish elapsed time from active development time.
-- Do not extract hidden reasoning or private system instructions.
-
-## Context and approvals
-- Read this file and applicable scoped instructions before work.
-- Preserve decisions, unresolved issues, and evidence locations in repository docs.
-- Ask before deployment or connecting real external destinations.
+## Coding and evidence
+- Keep changes cohesive and readable. Run deterministic tests for authentication, data isolation, indexing, search and release validation.
+- Report actual commands and results; avoid claims of production readiness from local tests.
+- Maintain evidence/INDEX.md with factual stage status and links. Do not infer unavailable models, reasoning effort, tokens, session identifiers or time. Preserve historical evidence and clearly distinguish pre-existing user source from work performed with Codex.
+- No commits or pushes without explicit user approval for the current work. Review changes before publishing.
 
 ## Definition of done
-A task is complete when its scope is delivered, changed files are reviewed, relevant validation is reported truthfully, evidence is indexed, unresolved risks are explicit, and no unapproved next phase has begun.
+The requested application works through its normal entry points, source and configurations are reviewed, relevant validation and remaining limitations are documented, and approved releases are verified.

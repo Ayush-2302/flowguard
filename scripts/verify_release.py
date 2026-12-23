@@ -1,5 +1,4 @@
-"""Exercise the extracted release rather than importing workspace source."""
-
+"""Exercise the extracted RAG release with isolated storage and no external services."""
 import os
 from pathlib import Path
 import re
@@ -9,52 +8,44 @@ import zipfile
 
 from fastapi.testclient import TestClient
 
-
 ROOT = Path(__file__).resolve().parents[1]
 
 
 def main():
-    with tempfile.TemporaryDirectory(prefix="flowguard-release-") as directory:
+    with tempfile.TemporaryDirectory(prefix="flowguard-rag-release-") as directory:
         with zipfile.ZipFile(ROOT / "dist" / "flowguard-demo.zip") as archive:
             archive.extractall(directory)
-
         sys.path.insert(0, directory)
-        os.environ["FLOWGUARD_DB"] = str(Path(directory) / "verify.sqlite3")
-        os.environ["FLOWGUARD_ADMIN_TOKEN"] = "local-demo-token-change-me"
-        from flowguard.api import app
+        os.environ["FLOWGUARD_MODE"] = "local"
+        os.environ["FLOWGUARD_LOCAL_DB"] = str(Path(directory) / "verify.sqlite3")
+        from app.main import app
 
-        headers = {"Authorization": "Bearer local-demo-token-change-me"}
         with TestClient(app) as client:
             page = client.get("/")
             assert page.status_code == 200 and "FlowGuard" in page.text
-            assets = re.findall(r'(?:src|href)="(/assets/[^\"]+)"', page.text)
-            assert assets, "No compiled dashboard assets found"
+            assets = re.findall(r'(?:src|href)="(/assets/[^"]+)"', page.text)
+            assert assets
             for asset in assets:
                 assert client.get(asset).status_code == 200, asset
-            assert client.get("/favicon.svg").status_code == 200
-            assert client.get("/health").json()["ok"] is True
-            assert client.post("/api/demo/bootstrap", headers=headers).status_code == 200
-            result = client.post("/api/demo/simulate?scenario=server_error", headers=headers)
-            assert result.status_code == 200
-            event_id = result.json()["id"]
-            for state in ("retrying", "succeeded"):
-                response = client.post("/api/worker/run", json={"event_id": event_id}, headers=headers)
-                assert response.status_code == 200 and response.json()["status"] == state
-            details = client.get(f"/api/executions/{event_id}", headers=headers).json()
-            assert len(details["attempts"]) == 2
-            result = client.post("/api/demo/simulate?scenario=permanent_error", headers=headers)
-            assert result.status_code == 200
-            failed_id = result.json()["id"]
-            for _ in range(4):
-                response = client.post("/api/worker/run", json={"event_id": failed_id}, headers=headers)
+            for path in ("/favicon.svg", "/indexer", "/backend", "/rag-app", "/users"):
+                assert client.get(path).status_code == 200
+            assert client.get("/api/mode").json()["mode"] == "local"
+            first = client.post("/api/auth/register", json={"username": "reviewer", "password": "test-password"})
+            assert first.status_code == 201 and first.json()["user"]["role"] == "admin"
+            headers = {"Authorization": "Bearer " + first.json()["access_token"]}
+            for namespace in ("mongo", "postgres"):
+                response = client.post("/api/upload", files={"file": ("sample.txt", b"FlowGuard preserves document ownership.", "text/plain")}, data={"database": namespace}, headers=headers)
                 assert response.status_code == 200
-            assert response.json()["status"] == "dead_lettered"
-            approval = client.post(f"/api/executions/{failed_id}/replay", json={"approve": True, "simulate_recovery": True}, headers=headers)
-            assert approval.status_code == 200
-            response = client.post("/api/worker/run", json={"event_id": failed_id}, headers=headers)
-            assert response.json()["status"] == "succeeded"
-            assert client.get("/api/audit", headers=headers).json()[0]["action"] == "replay_approved_after_simulated_recovery"
-            print(f"Release smoke test passed (HTML, {len(assets)} compiled assets, favicon, health, retry, dead letter, approved recovery, audit).")
+            collections = client.get("/api/collections", headers=headers)
+            assert collections.json() == {"mongo": ["sample.txt"], "postgres": ["sample.txt"]}
+            for path, body in (("/api/ask", {"question": "document ownership", "collection_name": "sample.txt"}), ("/api/pdf-query", {"query": "document ownership", "file_name": "sample.txt"})):
+                response = client.post(path, json=body, headers=headers)
+                assert response.status_code == 200 and response.json()["sources"][0]["metadata"]["source"] == "sample.txt"
+            second = client.post("/api/auth/register", json={"username": "second-reviewer", "password": "test-password"})
+            other = {"Authorization": "Bearer " + second.json()["access_token"]}
+            assert client.get("/api/collections", headers=other).json() == {"mongo": [], "postgres": []}
+            assert client.get("/api/admin/users", headers=other).status_code == 403
+            print(f"Release smoke test passed (HTML, {len(assets)} compiled assets, routes, local mode, registration, two document workspaces, source-grounded search, tenant separation).")
 
 
 if __name__ == "__main__":

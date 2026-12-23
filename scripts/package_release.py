@@ -10,7 +10,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 UI = ROOT / "ui"
-BACKEND = ROOT / "backend" / "flowguard"
+BACKEND = ROOT / "backend"
 ARCHIVE = ROOT / "dist" / "flowguard-demo.zip"
 
 
@@ -21,7 +21,7 @@ def main():
 
     # Build the same-origin demo using public configuration only.
     env = os.environ.copy()
-    env.update(VITE_API_URL="", VITE_FLOWGUARD_TOKEN="local-demo-token-change-me")
+    env.update(VITE_API_URL="", VITE_BACKEND_API_URL="", VITE_FLOWGUARD_TOKEN="local-demo-token-change-me")
     with tempfile.TemporaryDirectory(prefix="flowguard-build-") as directory:
         output = Path(directory) / "web"
         subprocess.run(
@@ -30,15 +30,16 @@ def main():
         )
         ARCHIVE.parent.mkdir(parents=True, exist_ok=True)
         with zipfile.ZipFile(ARCHIVE, "w", zipfile.ZIP_DEFLATED) as archive:
-            for name in ("__init__.py", "api.py", "test_api.py"):
-                archive.write(BACKEND / name, f"flowguard/{name}")
-            archive.write(BACKEND / "requirements.txt", "requirements.txt")
+            for file in sorted((BACKEND / "app").rglob("*.py")):
+                archive.write(file, file.relative_to(BACKEND).as_posix())
+            archive.write(BACKEND / "requirements-local.txt", "requirements.txt")
             archive.write(ROOT / "docs" / "runnable-release.md", "README.md")
+            archive.write(ROOT / "docs" / "sample-policy.txt", "sample-policy.txt")
             dashboard_files = [output / "index.html", output / "favicon.svg"]
             dashboard_files.extend(sorted((output / "assets").rglob("*")))
             for file in dashboard_files:
                 if file.is_file():
-                    archive.write(file, f"flowguard/web/{file.relative_to(output).as_posix()}")
+                    archive.write(file, f"app/web/{file.relative_to(output).as_posix()}")
     print(f"Created {ARCHIVE}")
 
 

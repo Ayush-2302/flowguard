@@ -1,15 +1,15 @@
-# Run FlowGuard demo
+# Run FlowGuard Knowledge Platform
 
-This archive contains the FastAPI API and prebuilt React dashboard. It requires Python 3.14 and internet access for the initial Python dependency installation. Node.js is unnecessary when running the archive.
+The archive contains the complete RAG application source, its prebuilt React dashboard and the local retrieval backend. Python 3.14 and internet access for the initial dependency installation are required. No Node.js or cloud credentials are needed at runtime.
 
-Extract the archive into a writable directory and open a terminal there.
+Extract the ZIP into a writable directory, then run:
 
-## Windows PowerShell
+## Windows
 
 ```powershell
 python -m venv venv
 .\venv\Scripts\python.exe -m pip install -r requirements.txt
-.\venv\Scripts\python.exe -m uvicorn flowguard.api:app --host 127.0.0.1 --port 8000
+.\venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
 ## macOS or Linux
@@ -17,16 +17,9 @@ python -m venv venv
 ```sh
 python3 -m venv venv
 ./venv/bin/python -m pip install -r requirements.txt
-./venv/bin/python -m uvicorn flowguard.api:app --host 127.0.0.1 --port 8000
+./venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-Open http://127.0.0.1:8000. Interactive API documentation is at http://127.0.0.1:8000/docs.
+Open http://127.0.0.1:8000. Register an account and navigate to Indexer. Upload the included `sample-policy.txt` into either document workspace. In its search page, select the document and ask "What requires manager approval?". Inspect the matching passages and citations. The first local account is the administrator; subsequent accounts are standard users.
 
-1. Select **Server error (503)** and run a simulation. Inspect two attempts, including the successful retry.
-2. Select **Permanent failure (400)** and run a simulation. Inspect the four attempts and dead-letter status.
-3. Select **Simulate destination restored before replay**, approve the replay, and verify the fifth attempt succeeds. Check the audit log. This execution cannot be replayed again.
-4. Register a workflow and select **Send signed test and duplicate**. Verify that one successful execution is recorded. Use only synthetic test data.
-
-The archive uses a public demo token and local SQLite database. Keep the service bound to localhost. It simulates delivery and requires a manual worker invocation for webhook events. The production authentication and deployment model are future work.
-
-Source and evidence are available at https://github.com/Ayush-2302/flowguard.
+Local mode uses SQLite and extractive matching in logical MongoDB/PostgreSQL workspaces. The integration source remains available for configured MongoDB/PostgreSQL, BGE embeddings, Gemini or Ollama. Keep local evaluation bound to localhost. Anonymous password reset is disabled; authenticated change and administrator-directed reset are supported.

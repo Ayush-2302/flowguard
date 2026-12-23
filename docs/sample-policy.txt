@@ -1,0 +1,6 @@
+FlowGuard synthetic project policy
+
+Project Orion requires documented manager approval before a production workflow can be replayed.
+The standard incident review window is 48 hours.
+Only designated workspace administrators can deactivate an account.
+This sample document is fictional and contains no real customer information.

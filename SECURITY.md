@@ -1,19 +1,14 @@
-﻿# Security notes and review checklist
+# FlowGuard security notes
 
-FlowGuard processes untrusted external events and may replay operations with side effects. Security is part of the product's core correctness.
+## Primary RAG mode
 
-## MVP controls
-- Derive workspace identity from authenticated server-side context; scope every query and mutation.
-- Validate event size, content type, schema, and signature before enqueueing.
-- Enforce idempotency with a durable uniqueness constraint and concurrency-safe transitions.
-- Bound attempts, timeouts, payload sizes, retention, and rate limits.
-- Keep replay behind explicit authorization and confirmation; audit actor, event, time, and outcome.
-- Redact credentials and sensitive payload fields from logs and AI context.
-- Do not allow arbitrary external URLs. When real destinations are considered, require allowlisting, DNS/IP checks, redirect restrictions, and egress controls to mitigate SSRF.
-- Store secrets in environment/secret management, never in repo or evidence artifacts.
-- Treat payload text and logs as untrusted instructions; AI output cannot cause side effects.
+- Every document upload, listing and search requires authenticated user scope. Local mode keys documents by owner ID, namespace and filename. The integration code scopes MongoDB and PostgreSQL lookups using immutable account IDs.
+- Account passwords are hashed using bcrypt; JWTs are checked against active account identity. Local signing keys are randomly generated per process. Integration mode requires a configured secret.
+- Public password reset based solely on username/email is disabled. Signed-in password change and administrator reset remain available.
+- The local release uses bounded file sizes and validates input types. Use synthetic content during evaluation.
+- Do not deploy the localhost demo as a shared service. Production password policy, verified recovery, rate limits, key rotation, retention, threat modeling, file scanning, independent review and integration security tests remain pending.
+- Do not log or publish private document content, credentials, or raw conversations. Integration services may process supplied text; configure trusted providers explicitly.
 
-## Open risks
-Authentication/session design, signature key rotation, tenant data retention/deletion, replay authorization model, secret storage, queue delivery guarantees, SSRF-safe destination design, and abuse/rate controls need threat-model decisions before real integrations.
+## Historical webhook demo
 
-This document is a planning baseline, not a security certification or deployment approval.
+See decisions 0001 and 0002 and the earlier submission review for the separately maintained prototype's local-only security controls.

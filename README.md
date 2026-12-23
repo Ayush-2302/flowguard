@@ -1,76 +1,58 @@
 # FlowGuard
 
-FlowGuard is a workflow reliability console for developers who need to investigate webhook failures and rehearse recovery safely. It includes a React dashboard, a FastAPI API, and a durable local SQLite event store.
+FlowGuard is a knowledge reliability platform for developers and teams. It lets users upload documents, search their private knowledge bases, inspect source-grounded answers, and administer accounts. The application is white-labelled from the owner's existing Docubase RAG project, with all original application source retained.
 
-## Try the demo
+## Run the competition release
 
-For the Build with Codex submission, see the [evidence pack](evidence/CODEX-EVIDENCE-PACK.md) and [submission guide](docs/submission.md). Download the prebuilt dashboard and API from the [v0.1.0-demo release](https://github.com/Ayush-2302/flowguard/releases/tag/v0.1.0-demo). Follow the [runnable release instructions](docs/runnable-release.md) to run the archive locally with Python.
-
-Prerequisites: Python 3.14 (tested), Node.js 24 (tested), and npm. From the repository root, in separate terminals:
-
-**API**
+Download the [runnable release](https://github.com/Ayush-2302/flowguard/releases) and extract `flowguard-demo.zip`. From the extracted folder:
 
 ```powershell
-cd backend
 python -m venv venv
-.\venv\Scripts\python.exe -m pip install -r flowguard/requirements.txt
-.\venv\Scripts\python.exe -m uvicorn flowguard.api:app --host 127.0.0.1 --port 8000
+.\venv\Scripts\python.exe -m pip install -r requirements.txt
+.\venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-**Dashboard**
+Open http://127.0.0.1:8000. Register your first account (local administrator), upload a synthetic TXT/PDF/CSV/HTML/DOCX/XLSX document, select the corresponding MongoDB or PostgreSQL search view, and ask a question. Local mode uses SQLite-backed logical workspaces and extractive retrieval, with no external services or API keys required. The sidebar identifies the active mode. Full integration mode uses the original vector retrieval and LLM pipeline.
+
+See [release details](docs/runnable-release.md), [submission guide](docs/submission.md), and [Codex evidence pack](evidence/CODEX-EVIDENCE-PACK.md).
+
+## Develop from source
+
+API (from `backend/`):
 
 ```powershell
-cd ui
+python -m venv venv
+.\venv\Scripts\python.exe -m pip install -r requirements-local.txt
+.\venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+Dashboard (from `ui/`):
+
+```powershell
 npm ci
 npm run dev
 ```
 
-Open http://localhost:5173. The API starts with an empty database and the dashboard registers three demo workflows automatically.
+Open http://localhost:5173. The local API is proxied through Vite. The default release uses local mode and a randomly generated session signing key each process start. Restarting requires signing in again; documents remain in the local SQLite store.
 
-1. Select **Server error (503)** and run a simulation. Inspect the event to see a failed attempt followed by a successful retry.
-2. Select **Permanent failure (400)** and run a simulation. The event moves to dead letter after four attempts.
-3. Inspect the execution, select **Simulate destination restored before replay** and approve one replay. Watch the recorded fifth attempt succeed and review the audit log. Without the recovery option, a permanent simulated failure remains failed. Replay approval cannot be repeated for the execution.
-4. Register a workflow and select **Send signed test and duplicate** to see HMAC verification, duplicate suppression and one successful execution. The registration also provides an endpoint and signing secret for local API tests.
+## Original RAG integrations
 
-See [demo API and review evidence](evidence/INDEX.md).
+The complete MongoDB, PostgreSQL/pgvector, BGE embeddings, Gemini and Ollama integration source is included under `backend/app`. To run with configured services, install `backend/requirements.txt` instead of the lightweight local requirements, configure your own private backend .env using the sanitized template, and set the process environment `FLOWGUARD_MODE=integrations` before starting the API. A configured JWT signing secret is required. Integration mode needs external service credentials and possibly model downloads, and has not been validated against live services in this submission review.
 
-## API
-
-Open http://127.0.0.1:8000/docs for interactive API documentation. Protected routes require the local demo bearer token (`local-demo-token-change-me`). The demo token and identity apply only to the demo workspace. Override the token through `FLOWGUARD_ADMIN_TOKEN` and `VITE_FLOWGUARD_TOKEN` together for a local run. Override the SQLite path with `FLOWGUARD_DB`.
-
-- `GET /health`
-- `POST /api/demo/bootstrap`
-- `POST /api/demo/simulate?scenario=server_error`
-- `POST /api/worker/run` with `{}` or `{"event_id":"..."}`
-- `GET /api/executions` and `GET /api/executions/{id}`
-- `POST /api/executions/{id}/replay` with `{"approve":true}` (optionally `simulate_recovery: true` for demo recovery)
-- `GET /api/audit`
-- `GET /api/workflows` and `POST /api/workflows`
-- `POST /api/webhooks/{workflow_id}/events` with JSON, `Idempotency-Key`, and `X-FlowGuard-Signature`
-
-Send a JSON body with `source`, an object-valued `payload`, and an optional `simulate` scenario. Compute the signature as `sha256=<hex HMAC-SHA256 of the exact request bytes>` using the generated workflow secret. The simulator stores only the scenario from the webhook body. Use synthetic source names and idempotency keys.
-
-## Validation
+## Validation and evidence
 
 ```powershell
 cd backend
-.\venv\Scripts\python.exe -m unittest flowguard.test_api -v
+.\venv\Scripts\python.exe -m unittest app.test_local flowguard.test_api -v
 cd ../ui
 npm run lint
 npm run build
 ```
 
-To build and verify the runnable ZIP after installing the dependencies above, from the repository root:
+From the root, `backend/venv/Scripts/python.exe scripts/package_release.py` builds the ZIP and `backend/venv/Scripts/python.exe scripts/verify_release.py` tests the extracted release. The [GitHub Actions workflow](.github/workflows/validate.yml) runs these checks and publishes tagged releases.
 
-```powershell
-.\backend\venv\Scripts\python.exe scripts/package_release.py
-.\backend\venv\Scripts\python.exe scripts/verify_release.py
-```
+The earlier webhook reliability prototype is preserved in `backend/flowguard`, `ui/src/FlowGuard.jsx` and the [historical v0.1.0-demo release](https://github.com/Ayush-2302/flowguard/releases/tag/v0.1.0-demo). The main application is the RAG product.
 
-The generated archive is `dist/flowguard-demo.zip`.
+## Scope
 
-## Scope and limitations
-
-This is a local competition demo. All deliveries are simulated. The API has a single shared operator identity and a manually triggered worker; retries occur on worker invocations and have no scheduled backoff. SQLite is local persistence. The dashboard reports the latest 500 execution records, and failure analysis uses deterministic response evidence. Production authentication, multi-tenant identity management, scheduling, real integrations, secret management, deployment hardening and browser automation remain future work.
-
-See [goals](GOALS.md), [security](SECURITY.md), and [architecture decisions](docs/decisions/0002-demo-api-boundary.md). The legacy Docubase files in the original development workspace are outside the published FlowGuard application.
+The default product release is for local evaluation. Local search retrieves relevant passages deterministically and provides source references. Live generative answers require configured integrations. Real credentials, private documents, databases, and environment files are excluded from the repository and release. Production deployment and live integration validation remain future work.

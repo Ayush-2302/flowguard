@@ -24,10 +24,10 @@ jobs:
           cache: npm
           cache-dependency-path: ui/package-lock.json
       - name: Install API dependencies
-        run: python -m pip install -r backend/flowguard/requirements.txt
+        run: python -m pip install -r backend/requirements-local.txt
       - name: Test API
         working-directory: backend
-        run: python -m unittest flowguard.test_api -v
+        run: python -m unittest app.test_local flowguard.test_api -v
       - name: Install dashboard dependencies
         working-directory: ui
         run: npm ci
@@ -64,4 +64,4 @@ jobs:
         run: |
           gh release create "$RELEASE_TAG" dist/flowguard-demo.zip --verify-tag \
             --title "FlowGuard $RELEASE_TAG" \
-            --notes "Runnable local competition demo. Extract flowguard-demo.zip and follow its README. API tests, lint, production build and extracted release smoke test passed in this workflow. All deliveries are simulated."
+            --notes "Runnable local competition demo. Extract flowguard-demo.zip and follow its README. API tests, lint, production build and extracted release smoke test passed in this workflow. Includes a credential-free local document retrieval mode; MongoDB, PostgreSQL and LLM integrations are configured separately."
