@@ -10,7 +10,7 @@
 
 - [Public GitHub repository](https://github.com/Ayush-2302/flowguard)
 - [Codex evidence pack](https://github.com/Ayush-2302/flowguard/blob/master/evidence/CODEX-EVIDENCE-PACK.md)
-- [Runnable release downloads](https://github.com/Ayush-2302/flowguard/releases)
+- [Runnable release (v0.1.0-demo)](https://github.com/Ayush-2302/flowguard/releases/tag/v0.1.0-demo) ([ZIP download](https://github.com/Ayush-2302/flowguard/releases/download/v0.1.0-demo/flowguard-demo.zip))
 - [Official submission form](https://docs.google.com/forms/d/e/1FAIpQLScmhNGybHj5MBDIqfYy_u_bZWBR7xec9_VbiInaSVbRYESVjg/viewform)
 
 ## Demonstration sequence

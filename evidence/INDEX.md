@@ -30,4 +30,4 @@ Session IDs, turn IDs, model settings, token counts and active development time 
 
 - [Codex evidence pack](CODEX-EVIDENCE-PACK.md) — eight-stage coverage, observed capability use, model metadata availability, and limitations.
 - [Runnable release](../docs/runnable-release.md) — packaged dashboard and API, validated with the extracted archive smoke test and interactive browser checks.
-- [Automation workflow](../.github/workflows/validate.yml) — API tests, lint, build, release verification and artifact upload. Local commands have passed; a tagged release workflow publishes the validated archive. Hosted workflow results are pending verification.
+- [Automation workflow](../.github/workflows/validate.yml) — API tests, lint, build, release verification and artifact upload. Local commands have passed; a tagged release workflow publishes the validated archive. The tagged [workflow run](https://github.com/Ayush-2302/flowguard/actions/runs/51277763014) succeeded and published [v0.1.0-demo](https://github.com/Ayush-2302/flowguard/releases/tag/v0.1.0-demo).

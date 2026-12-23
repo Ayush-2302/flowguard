@@ -13,7 +13,7 @@
 | Test | Deterministic unit/API/concurrency/security/browser validation | Seven API regression tests passed; browser recovery and signed duplicate scenarios passed |
 | Review | Independent code/security review and finding resolution | Submission code and interactive browser review completed; independent review pending |
 | Deploy | Reproducible environment and safe demo | Runnable local release packaged and smoke-tested; no public deployment |
-| Automate | CI, validation/evidence collection | Packaging and verification scripts passed locally; hosted CI run pending |
+| Automate | CI, validation/evidence collection | Local and hosted CI passed; tagged runnable release published |
 
 ## Remaining schedule to Jan 10
 1. Confirm official submission rules, workshop lifecycle, and user feedback.

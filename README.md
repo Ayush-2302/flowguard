@@ -4,7 +4,7 @@ FlowGuard is a workflow reliability console for developers who need to investiga
 
 ## Try the demo
 
-For the Build with Codex submission, see the [evidence pack](evidence/CODEX-EVIDENCE-PACK.md) and [submission guide](docs/submission.md). Download the prebuilt dashboard and API from the [GitHub Releases page](https://github.com/Ayush-2302/flowguard/releases). Follow the [runnable release instructions](docs/runnable-release.md) to run the archive locally with Python.
+For the Build with Codex submission, see the [evidence pack](evidence/CODEX-EVIDENCE-PACK.md) and [submission guide](docs/submission.md). Download the prebuilt dashboard and API from the [v0.1.0-demo release](https://github.com/Ayush-2302/flowguard/releases/tag/v0.1.0-demo). Follow the [runnable release instructions](docs/runnable-release.md) to run the archive locally with Python.
 
 Prerequisites: Python 3.14 (tested), Node.js 24 (tested), and npm. From the repository root, in separate terminals:
 

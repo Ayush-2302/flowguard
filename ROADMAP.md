@@ -7,7 +7,7 @@ The original internal submission target was January 10, 2027. On December 23, 20
 - **Plan:** draft scope, risks and evidence instructions exist; implementation architecture is being made concrete.
 - **Design:** initial direction is modular monolith, signed ingestion, durable event records, idempotency and approved replay. Detailed schema/API/security decisions remain.
 - **Build:** a React dashboard prototype and a SQLite-backed FastAPI demo API exist. This is not complete authentication, a production queue, or PostgreSQL persistence.
-- **Test/Review:** seven automated API tests, frontend lint, and build passed on 2026-12-23. See the evidence index. Interactive browser recovery and signed duplicate scenarios passed. Public deployment remains pending. The runnable local archive and CI steps passed locally; hosted CI is pending.
+- **Test/Review:** seven automated API tests, frontend lint, and build passed on 2026-12-23. See the evidence index. Interactive browser recovery and signed duplicate scenarios passed. Public deployment remains pending. The runnable archive passed locally and in hosted CI; GitHub release v0.1.0-demo was published.
 
 ## Remaining sequence
 1. Confirm official deadline/submission format and workshop lifecycle; establish repository author and remote facts.
