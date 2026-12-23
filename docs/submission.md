@@ -8,7 +8,7 @@ FlowGuard helps developers and teams organize and query private documents. Its a
 
 - [Public GitHub repository](https://github.com/Ayush-2302/flowguard)
 - [Codex evidence pack](https://github.com/Ayush-2302/flowguard/blob/master/evidence/CODEX-EVIDENCE-PACK.md)
-- [Runnable releases](https://github.com/Ayush-2302/flowguard/releases)
+- [Runnable releases](https://github.com/Ayush-2302/flowguard/releases/tag/v0.2.0-rag)
 - [Official submission form](https://docs.google.com/forms/d/e/1FAIpQLScmhNGybHj5MBDIqfYy_u_bZWBR7xec9_VbiInaSVbRYESVjg/viewform)
 
 ## Judge walkthrough

@@ -4,7 +4,7 @@ FlowGuard is a knowledge reliability platform for developers and teams. It lets 
 
 ## Run the competition release
 
-Download the [runnable release](https://github.com/Ayush-2302/flowguard/releases) and extract `flowguard-demo.zip`. From the extracted folder:
+Download the [runnable release](https://github.com/Ayush-2302/flowguard/releases/tag/v0.2.0-rag) and extract `flowguard-demo.zip`. From the extracted folder:
 
 ```powershell
 python -m venv venv

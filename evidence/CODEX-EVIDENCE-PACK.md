@@ -15,7 +15,7 @@ The original application provides registration/login, administrative role manage
 - [Public GitHub repository](https://github.com/Ayush-2302/flowguard)
 - [AGENTS.md](../AGENTS.md) and [commit history](https://github.com/Ayush-2302/flowguard/commits/master)
 - [Official challenge requirements](https://www.geeksforgeeks.org/build-with-codex-access-code#challenge)
-- [Runnable release downloads](https://github.com/Ayush-2302/flowguard/releases)
+- [Runnable release downloads](https://github.com/Ayush-2302/flowguard/releases/tag/v0.2.0-rag)
 - [Submission guide](../docs/submission.md)
 
 ## Eight lifecycle stages
@@ -29,7 +29,7 @@ The original application provides registration/login, administrative role manage
 | Test | Eleven automated tests passed locally (four primary RAG regression tests and seven preserved webhook tests), lint and build passed, extracted release smoke test passed. | [RAG tests](../backend/app/test_local.py), [release verification](../scripts/verify_release.py) |
 | Review | Reviewed 105 original application source files, excluding credentials and private data; resolved styling omission, unsafe anonymous reset, username regex, file-path and ownership issues. Chrome verified branded dashboard and first-account registration/admin navigation. | [Security notes](../SECURITY.md), [auth service](../backend/app/services/auth.py), [local routes](../backend/app/api/local_routes.py) |
 | Deploy | Built a runnable ZIP with the complete app source, prebuilt dashboard, sample data and lightweight dependencies. The local release smoke test passed. No public service deployed. | [Run guide](../docs/runnable-release.md), [packager](../scripts/package_release.py) |
-| Automate | Preserved and updated GitHub Actions to execute both API suites, lint, build, smoke test and publish tagged releases. Local constituent checks passed; corrected hosted release status pending verification. | [Workflow](../.github/workflows/validate.yml) |
+| Automate | Preserved and updated GitHub Actions to execute both API suites, lint, build, smoke test and publish tagged releases. Local constituent checks passed; the corrected tagged workflow passed and published the runnable ZIP. | [Workflow](../.github/workflows/validate.yml) |
 
 ## Capability fit
 
@@ -60,3 +60,9 @@ The primary tests cover login and case-insensitive identity, rejected regex logi
 ## Limits
 
 Local mode uses actual persisted accounts/documents in SQLite and deterministic extractive retrieval, not a cloud LLM. The full integration code remains supplied, but live MongoDB/PostgreSQL/LLM services were not connected or tested during the corrected submission work. Production deployment, verified email recovery, rate limiting, real-user feedback, independent security assessment and systematic retrieval quality benchmarks are pending.
+
+## Corrected hosted release evidence
+
+- Release source commit `77d7153`; tag `v0.2.0-rag`.
+- [GitHub Actions run 51281486851](https://github.com/Ayush-2302/flowguard/actions/runs/51281486851) passed clean installation, both regression suites, lint, production build, extracted-release verification and artifact upload. The publish job passed.
+- GitHub metadata confirmed publication on 2026-12-23 and an uploaded ZIP of 241,814 bytes. [Download the validated RAG release](https://github.com/Ayush-2302/flowguard/releases/download/v0.2.0-rag/flowguard-demo.zip).

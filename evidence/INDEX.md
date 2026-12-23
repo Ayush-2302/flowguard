@@ -10,3 +10,7 @@ The competition product was corrected on 2026-12-23 to white-label the owner's e
 - [Historical webhook prototype evidence at commit 72f4596](https://github.com/Ayush-2302/flowguard/blob/72f4596/evidence/INDEX.md) and [historical release v0.1.0-demo](https://github.com/Ayush-2302/flowguard/releases/tag/v0.1.0-demo)
 
 No model, reasoning-effort, session ID, token or time fields are reconstructed from missing records.
+
+## Corrected RAG release
+
+- [Validated v0.2.0-rag release](https://github.com/Ayush-2302/flowguard/releases/tag/v0.2.0-rag) and [successful hosted workflow](https://github.com/Ayush-2302/flowguard/actions/runs/51281486851). All 11 tests, lint, build, extracted-release smoke check and release publication passed.
