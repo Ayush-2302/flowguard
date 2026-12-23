@@ -6,14 +6,14 @@
 
 | Stage | Objective and gate | Status |
 |---|---|---|
-| Understand | Confirm user problem, alternatives, submission rules, repo provenance | Initial research documented; user validation and official rules pending |
+| Understand | Confirm user problem, alternatives, submission rules, repo provenance | Initial research documented; challenge deliverables verified; user validation pending |
 | Plan | Bound MVP, risks, criteria, dates | Draft completed; target date Jan 10 |
 | Design | State machine, schema, APIs, auth/threat model, deployment | Initial API/schema code exists; formal decisions incomplete |
 | Build | Ingestion, idempotency, attempts, retry, DLQ, replay, UI | Local SQLite demo API and connected React dashboard delivered |
-| Test | Deterministic unit/API/concurrency/security/browser validation | Six API regression tests passed; browser validation pending |
-| Review | Independent code/security review and finding resolution | Submission code review completed; independent review pending |
-| Deploy | Reproducible environment and safe demo | Not started |
-| Automate | CI, validation/evidence collection | Not started |
+| Test | Deterministic unit/API/concurrency/security/browser validation | Seven API regression tests passed; browser recovery and signed duplicate scenarios passed |
+| Review | Independent code/security review and finding resolution | Submission code and interactive browser review completed; independent review pending |
+| Deploy | Reproducible environment and safe demo | Runnable local release packaged and smoke-tested; no public deployment |
+| Automate | CI, validation/evidence collection | Packaging and verification scripts passed locally; hosted CI run pending |
 
 ## Remaining schedule to Jan 10
 1. Confirm official submission rules, workshop lifecycle, and user feedback.

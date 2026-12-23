@@ -4,6 +4,8 @@ FlowGuard is a workflow reliability console for developers who need to investiga
 
 ## Try the demo
 
+For the Build with Codex submission, see the [evidence pack](evidence/CODEX-EVIDENCE-PACK.md) and [submission guide](docs/submission.md). Download the prebuilt dashboard and API from the [GitHub Releases page](https://github.com/Ayush-2302/flowguard/releases). Follow the [runnable release instructions](docs/runnable-release.md) to run the archive locally with Python.
+
 Prerequisites: Python 3.14 (tested), Node.js 24 (tested), and npm. From the repository root, in separate terminals:
 
 **API**
@@ -27,8 +29,8 @@ Open http://localhost:5173. The API starts with an empty database and the dashbo
 
 1. Select **Server error (503)** and run a simulation. Inspect the event to see a failed attempt followed by a successful retry.
 2. Select **Permanent failure (400)** and run a simulation. The event moves to dead letter after four attempts.
-3. Inspect the execution, approve one replay and verify the recorded fifth attempt. Replay approval is persisted in the audit log and cannot be repeated for that execution.
-4. Register a workflow to obtain a webhook endpoint and signing secret. Signed deliveries can be processed with **Process next**.
+3. Inspect the execution, select **Simulate destination restored before replay** and approve one replay. Watch the recorded fifth attempt succeed and review the audit log. Without the recovery option, a permanent simulated failure remains failed. Replay approval cannot be repeated for the execution.
+4. Register a workflow and select **Send signed test and duplicate** to see HMAC verification, duplicate suppression and one successful execution. The registration also provides an endpoint and signing secret for local API tests.
 
 See [demo API and review evidence](evidence/INDEX.md).
 
@@ -41,7 +43,7 @@ Open http://127.0.0.1:8000/docs for interactive API documentation. Protected rou
 - `POST /api/demo/simulate?scenario=server_error`
 - `POST /api/worker/run` with `{}` or `{"event_id":"..."}`
 - `GET /api/executions` and `GET /api/executions/{id}`
-- `POST /api/executions/{id}/replay` with `{"approve":true}`
+- `POST /api/executions/{id}/replay` with `{"approve":true}` (optionally `simulate_recovery: true` for demo recovery)
 - `GET /api/audit`
 - `GET /api/workflows` and `POST /api/workflows`
 - `POST /api/webhooks/{workflow_id}/events` with JSON, `Idempotency-Key`, and `X-FlowGuard-Signature`
@@ -57,6 +59,15 @@ cd ../ui
 npm run lint
 npm run build
 ```
+
+To build and verify the runnable ZIP after installing the dependencies above, from the repository root:
+
+```powershell
+.\backend\venv\Scripts\python.exe scripts/package_release.py
+.\backend\venv\Scripts\python.exe scripts/verify_release.py
+```
+
+The generated archive is `dist/flowguard-demo.zip`.
 
 ## Scope and limitations
 

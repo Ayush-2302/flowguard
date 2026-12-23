@@ -25,3 +25,9 @@ This index links only observable work. IDs, model settings, token counts, and el
 | Deploy / Automate | Pending | Local reproducible run instructions; no deployment or CI claims |
 
 Session IDs, turn IDs, model settings, token counts and active development time are unavailable.
+
+## Build with Codex submission deliverables
+
+- [Codex evidence pack](CODEX-EVIDENCE-PACK.md) — eight-stage coverage, observed capability use, model metadata availability, and limitations.
+- [Runnable release](../docs/runnable-release.md) — packaged dashboard and API, validated with the extracted archive smoke test and interactive browser checks.
+- [Automation workflow](../.github/workflows/validate.yml) — API tests, lint, build, release verification and artifact upload. Local commands have passed; a tagged release workflow publishes the validated archive. Hosted workflow results are pending verification.

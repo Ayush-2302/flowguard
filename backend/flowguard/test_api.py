@@ -109,6 +109,27 @@ class FlowGuardTests(unittest.TestCase):
         self.assertEqual(detail["event"]["status"], "dead_lettered")
         self.assertEqual(len(self.get("/api/audit").json()), 1)
 
+    def test_selected_workflow_and_simulated_recovery(self):
+        workflow = self.register()
+        response = self.post("/api/demo/simulate?scenario=permanent_error&workflow_id=" + workflow["id"])
+        self.assertEqual(response.status_code, 200)
+        event_id = response.json()["id"]
+        for _ in range(api.MAX_ATTEMPTS):
+            self.run_event(event_id)
+        replay_path = f"/api/executions/{event_id}/replay"
+        self.assertEqual(self.post(replay_path, {"approve": False, "simulate_recovery": True}).status_code, 400)
+        self.assertEqual(self.post(replay_path, {"approve": True, "simulate_recovery": True}).status_code, 200)
+        self.assertEqual(self.run_event(event_id)["status"], "succeeded")
+        self.assertFalse(self.run_event(event_id)["processed"])
+        detail = self.get(f"/api/executions/{event_id}").json()
+        self.assertEqual(detail["event"]["workflow_id"], workflow["id"])
+        self.assertEqual(len(detail["attempts"]), api.MAX_ATTEMPTS + 1)
+        self.assertEqual(detail["attempts"][-2]["outcome"], "dead_lettered")
+        self.assertEqual(detail["attempts"][-1]["outcome"], "succeeded")
+        self.assertEqual(self.get("/api/audit").json()[0]["action"], "replay_approved_after_simulated_recovery")
+        self.assertEqual(self.post(replay_path, {"approve": True}).status_code, 409)
+        self.assertEqual(self.post("/api/demo/simulate?workflow_id=unknown").status_code, 404)
+
     def test_workspace_scope(self):
         self.assertEqual(self.post("/api/workflows", {"name": "Other", "trigger": "other.event", "workspace": "other"}).status_code, 403)
         with api.conn() as connection:

@@ -1,4 +1,4 @@
-﻿const API = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+const API = import.meta.env.VITE_API_URL || '';
 const TOKEN = import.meta.env.VITE_FLOWGUARD_TOKEN || 'local-demo-token-change-me';
 const headers = { Authorization: `Bearer ${TOKEN}`, 'Content-Type': 'application/json' };
 export async function api(path, options = {}) {

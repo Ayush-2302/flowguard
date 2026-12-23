@@ -5,6 +5,7 @@ from contextlib import contextmanager
 from typing import Any
 from fastapi import FastAPI, Header, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, StrictBool
 
 DB_PATH=Path(os.getenv('FLOWGUARD_DB',str(Path(__file__).resolve().parent/'flowguard.sqlite3')))
@@ -39,7 +40,9 @@ class WorkflowIn(BaseModel):
  name:str=Field(min_length=2,max_length=100); trigger:str=Field(min_length=2,max_length=120); workspace:str=Field(default='demo',min_length=1,max_length=64)
 class EventIn(BaseModel):
  source:str=Field(min_length=1,max_length=120); payload:dict[str,Any]; simulate:str|None=Field(default=None,pattern='^(success|rate_limit|timeout|server_error|permanent_error)$')
-class ReplayIn(BaseModel): approve:StrictBool
+class ReplayIn(BaseModel):
+ approve:StrictBool
+ simulate_recovery:StrictBool=False
 class WorkerIn(BaseModel): event_id:str|None=None
 @app.get('/health')
 def health(): return {'ok':True,'service':'flowguard-api','storage':'sqlite'}
@@ -89,12 +92,12 @@ def bootstrap(authorization:str|None=Header(default=None)):
   c.execute('COMMIT')
   return [dict(r) for r in c.execute("SELECT id,workspace,name,trigger_name,created_at FROM workflows WHERE workspace='demo'")]
 @app.post('/api/demo/simulate')
-def simulate(scenario:str='permanent_error',authorization:str|None=Header(default=None)):
+def simulate(scenario:str='permanent_error',workflow_id:str|None=None,authorization:str|None=Header(default=None)):
  auth(authorization)
  if scenario not in {'success','rate_limit','timeout','server_error','permanent_error'}: raise HTTPException(422,'Unknown failure scenario')
  with conn() as c:
-  wf=c.execute("SELECT * FROM workflows WHERE workspace='demo' ORDER BY created_at LIMIT 1").fetchone()
-  if not wf: raise HTTPException(409,'Bootstrap demo workflows first')
+  wf=c.execute("SELECT * FROM workflows WHERE workspace=? AND (? IS NULL OR id=?) ORDER BY created_at LIMIT 1",(WORKSPACE,workflow_id,workflow_id)).fetchone()
+  if not wf: raise HTTPException(404 if workflow_id else 409,'Workflow not found' if workflow_id else 'Bootstrap demo workflows first')
   eid='evt_'+uuid.uuid4().hex[:12]; now=time.time(); data={'source':wf['trigger_name'],'payload':{'demo':True},'simulate':scenario}
   c.execute("INSERT INTO events(id,workspace,workflow_id,idem_key,source,payload,status,attempts,created_at,updated_at) VALUES(?,?,?,?,?,?,'queued',0,?,?)",(eid,'demo',wf['id'],'demo:'+uuid.uuid4().hex,wf['trigger_name'],json.dumps(data),now,now))
   return {'id':eid,'status':'queued'}
@@ -131,9 +134,25 @@ def replay(event_id:str,body:ReplayIn,authorization:str|None=Header(default=None
   if not e: c.execute('ROLLBACK'); raise HTTPException(404,'Execution not found')
   if e['status'] not in ('dead_lettered','failed'): c.execute('ROLLBACK'); raise HTTPException(409,'Execution is not failed')
   if e['replay_approved_by']: raise HTTPException(409,'Replay already approved for this execution')
-  now=time.time(); c.execute("UPDATE events SET status='queued',updated_at=?,error=NULL,replay_approved_by='demo-operator' WHERE id=? AND workspace=?",(now,event_id,WORKSPACE)); c.execute('INSERT INTO audit(workspace,event_id,actor,action,created_at) VALUES(?,?,?,?,?)',(e['workspace'],event_id,'demo-operator','replay_approved',now)); c.execute('COMMIT')
+  now=time.time()
+  action='replay_approved'
+  if body.simulate_recovery:
+   # Explicit demo-only recovery changes the simulated outcome, preserving prior attempt history.
+   data=json.loads(e['payload'])
+   data['simulate']='success'
+   c.execute('UPDATE events SET payload=? WHERE id=? AND workspace=?',(json.dumps(data),event_id,WORKSPACE))
+   action='replay_approved_after_simulated_recovery'
+  c.execute("UPDATE events SET status='queued',updated_at=?,error=NULL,replay_approved_by='demo-operator' WHERE id=? AND workspace=?",(now,event_id,WORKSPACE))
+  c.execute('INSERT INTO audit(workspace,event_id,actor,action,created_at) VALUES(?,?,?,?,?)',(e['workspace'],event_id,'demo-operator',action,now))
+  c.execute('COMMIT')
   return {'id':event_id,'status':'queued','audit_recorded':True}
 @app.get('/api/audit')
 def audit(authorization:str|None=Header(default=None)):
  auth(authorization)
  with conn() as c: return [dict(r) for r in c.execute('SELECT * FROM audit WHERE workspace=? ORDER BY created_at DESC LIMIT 500',(WORKSPACE,))]
+
+# The release archive includes the compiled dashboard beside the API.
+# Mount it last so API routes retain precedence.
+web_dir = Path(__file__).resolve().parent / 'web'
+if web_dir.is_dir():
+ app.mount('/', StaticFiles(directory=web_dir, html=True), name='dashboard')
